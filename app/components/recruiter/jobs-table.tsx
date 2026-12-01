@@ -27,6 +27,7 @@ import { toast } from "@/components/ui/toast"
 import { cn } from "cn"
 import deleteJob from "@/lib/actions/recruiter/deleteJob"
 import type { JobRecord } from "@/lib/types/job"
+import fullViewJobs from "@/lib/actions/recruiter/fullViewJobs"
 
 const SALARY_SUFFIX: Record<string, string> = {
   "per hour": "/ hr",
@@ -96,7 +97,9 @@ function locationLabel(job: JobRecord) {
 
   // Some listings already store the arrangement in the location, e.g.
   // "Remote - Worldwide" — don't repeat the prefix.
-  return /^remote\b/i.test(job.location) ? job.location : `Remote (${job.location})`
+  return /^remote\b/i.test(job.location)
+    ? job.location
+    : `Remote (${job.location})`
 }
 
 function formatDeadline(value: string) {
@@ -183,6 +186,11 @@ function JobActions({
 }) {
   return (
     <div className="flex items-center justify-end gap-1">
+      <Link href={`/dashboard/recruiter/jobs/${job.id}`}>
+        <Button type="button" variant="ghost">
+          Full View
+        </Button>
+      </Link>
       <Button
         type="button"
         variant="ghost"
@@ -207,7 +215,13 @@ function JobActions({
   )
 }
 
-function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
+function DetailRow({
+  label,
+  value,
+}: {
+  label: string
+  value: React.ReactNode
+}) {
   return (
     <div>
       <dt className="text-xs text-[#a0a0ab]">{label}</dt>
