@@ -24,156 +24,15 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { toast } from "@/components/ui/toast"
-import { cn } from "cn"
+import { StatusBadge, TypeBadge } from "@/app/components/recruiter/job-badges"
 import deleteJob from "@/lib/actions/recruiter/deleteJob"
+import {
+  formatCompensation,
+  formatDeadline,
+  formatPostedAt,
+  locationLabel,
+} from "@/lib/format/job"
 import type { JobRecord } from "@/lib/types/job"
-import fullViewJobs from "@/lib/actions/recruiter/fullViewJobs"
-
-const SALARY_SUFFIX: Record<string, string> = {
-  "per hour": "/ hr",
-  "per month": "/ mo",
-  "per year": "/ yr",
-}
-
-const dateFormatter = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-})
-
-function formatJobType(value: string) {
-  return value
-    .split("-")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join("-")
-}
-
-function compactNumber(value: string) {
-  if (!value) {
-    return ""
-  }
-
-  const amount = Number(value)
-
-  if (!Number.isFinite(amount)) {
-    return value
-  }
-
-  if (amount >= 1000) {
-    const thousands = (amount / 1000).toLocaleString("en-US", {
-      maximumFractionDigits: 1,
-    })
-
-    return `${thousands}k`
-  }
-
-  return amount.toLocaleString("en-US")
-}
-
-function formatCompensation(job: JobRecord) {
-  const min = compactNumber(job.minSalary)
-  const max = compactNumber(job.maxSalary)
-  const suffix = SALARY_SUFFIX[job.salaryPeriod] ?? ""
-
-  if (min && max) {
-    return `${min} – ${max} ${suffix}`.trim()
-  }
-
-  if (min || max) {
-    return `${min || max} ${suffix}`.trim()
-  }
-
-  return "Not specified"
-}
-
-function locationLabel(job: JobRecord) {
-  if (!job.location) {
-    return job.isRemote ? "Remote" : "Not specified"
-  }
-
-  if (!job.isRemote) {
-    return job.location
-  }
-
-  // Some listings already store the arrangement in the location, e.g.
-  // "Remote - Worldwide" — don't repeat the prefix.
-  return /^remote\b/i.test(job.location)
-    ? job.location
-    : `Remote (${job.location})`
-}
-
-function formatDeadline(value: string) {
-  if (!value) {
-    return "No deadline"
-  }
-
-  const date = new Date(`${value}T00:00:00`)
-
-  return Number.isNaN(date.getTime()) ? value : dateFormatter.format(date)
-}
-
-function isExpired(job: JobRecord) {
-  if (!job.deadline) {
-    return false
-  }
-
-  const deadline = new Date(`${job.deadline}T23:59:59`)
-
-  return !Number.isNaN(deadline.getTime()) && deadline.getTime() < Date.now()
-}
-
-function formatPostedAt(value: string | null) {
-  if (!value) {
-    return ""
-  }
-
-  const posted = new Date(value).getTime()
-
-  if (Number.isNaN(posted)) {
-    return ""
-  }
-
-  const days = Math.max(0, Math.floor((Date.now() - posted) / 86_400_000))
-
-  if (days === 0) return "Posted today"
-  if (days === 1) return "Posted 1d ago"
-  if (days < 7) return `Posted ${days}d ago`
-  if (days < 30) return `Posted ${Math.floor(days / 7)}w ago`
-
-  return `Posted ${Math.floor(days / 30)}mo ago`
-}
-
-function TypeBadge({ job }: { job: JobRecord }) {
-  return (
-    <span className="inline-flex rounded-lg border border-[#232327] bg-[#1e1e21] px-2.5 py-1 text-xs font-medium whitespace-nowrap text-[#f4f4f5]">
-      {formatJobType(job.jobType)}
-    </span>
-  )
-}
-
-function StatusBadge({ job }: { job: JobRecord }) {
-  const expired = isExpired(job)
-
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
-        expired
-          ? "border-red-500/25 bg-red-500/10 text-red-300"
-          : "border-emerald-500/25 bg-emerald-500/10 text-emerald-300"
-      )}
-    >
-      <span
-        aria-hidden
-        className={cn(
-          "size-1.5 rounded-full",
-          expired ? "bg-red-400" : "bg-emerald-400"
-        )}
-      />
-      {expired ? "Expired" : "Active"}
-    </span>
-  )
-}
 
 function JobActions({
   job,
@@ -186,11 +45,14 @@ function JobActions({
 }) {
   return (
     <div className="flex items-center justify-end gap-1">
-      <Link href={`/dashboard/recruiter/jobs/${job.id}`}>
-        <Button type="button" variant="ghost">
-          Full View
-        </Button>
-      </Link>
+      <Button
+        variant="ghost"
+        render={<Link href={`/dashboard/recruiter/jobs/${job.id}`} />}
+        nativeButton={false}
+        aria-label={`Open ${job.title}`}
+      >
+        Full View
+      </Button>
       <Button
         type="button"
         variant="ghost"
